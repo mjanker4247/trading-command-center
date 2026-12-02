@@ -2,13 +2,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { NavDropdown } from "./NavDropdown";
 import { ThemeToggle } from "./ThemeToggle";
 import { TOP_NAV_OFFSET_PX, APP_CONTENT_CONTAINER_CLASS, APP_PAGE_PADDING_X_CLASS } from "./constants";
 import { usePortfolioPrefetch } from "@/lib/usePortfolioPrefetch";
+import { resetUserScopedClientState } from "@/lib/userScopedClientState";
 import {
   isNavItemActive,
   isResearchActive,
@@ -26,19 +28,17 @@ function navLinkClass(active: boolean) {
 function NavLink({
   href,
   label,
-  active,
   className,
   onPrefetch,
   onNavigate,
 }: {
   href: string;
   label: string;
-  active: boolean;
   className: string;
   onPrefetch?: () => void;
   onNavigate?: () => void;
 }) {
-  function handleIntent(_event: MouseEvent<HTMLAnchorElement> | FocusEvent<HTMLAnchorElement>) {
+  function handleIntent() {
     onPrefetch?.();
   }
 
@@ -58,14 +58,11 @@ function NavLink({
 export function TopNav() {
   const path = usePathname();
   const { data: session } = useSession();
+  const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const prefetchPortfolio = usePortfolioPrefetch();
 
   const researchActive = isResearchActive(path);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [path]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -77,6 +74,10 @@ export function TopNav() {
   }, [menuOpen]);
 
   const closeMobileMenu = () => setMenuOpen(false);
+  const handleSignOut = () => {
+    resetUserScopedClientState(queryClient);
+    void signOut({ callbackUrl: "/login" });
+  };
 
   return (
     <>
@@ -105,7 +106,6 @@ export function TopNav() {
                 key={href}
                 href={href}
                 label={label}
-                active={isNavItemActive(path, href)}
                 onPrefetch={shouldPrefetch ? prefetchPortfolio : undefined}
                 className={`text-xs px-1 pb-0.5 whitespace-nowrap ${navLinkClass(isNavItemActive(path, href))}`}
               />
@@ -119,7 +119,7 @@ export function TopNav() {
             </span>
             <button
               type="button"
-              onClick={() => signOut()}
+              onClick={handleSignOut}
               className="hidden sm:inline text-subtle text-xs hover:text-muted"
             >
               Sign out
@@ -172,7 +172,6 @@ export function TopNav() {
                     key={href}
                     href={href}
                     label={label}
-                    active={isNavItemActive(path, href)}
                     onPrefetch={shouldPrefetch ? prefetchPortfolio : undefined}
                     onNavigate={closeMobileMenu}
                     className={`text-sm px-3 py-3 coarse:py-3.5 rounded-sm ${
@@ -196,7 +195,7 @@ export function TopNav() {
               )}
               <button
                 type="button"
-                onClick={() => signOut()}
+                onClick={handleSignOut}
                 className="text-left text-subtle hover:text-muted text-xs py-2 touch-manipulation"
               >
                 Sign out
