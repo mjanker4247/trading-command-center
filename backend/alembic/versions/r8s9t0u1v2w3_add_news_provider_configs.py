@@ -1,8 +1,8 @@
 """add news_provider_configs table
 
-Revision ID: q7r8s9t0u1v2
-Revises: p6q7r8s9t0u1
-Create Date: 2026-11-10
+Revision ID: r8s9t0u1v2w3
+Revises: q7r8s9t0u1v2
+Create Date: 2026-12-10
 """
 from typing import Sequence, Union
 
@@ -10,8 +10,8 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-revision: str = "q7r8s9t0u1v2"
-down_revision: Union[str, Sequence[str], None] = "p6q7r8s9t0u1"
+revision: str = "r8s9t0u1v2w3"
+down_revision: Union[str, Sequence[str], None] = "q7r8s9t0u1v2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
