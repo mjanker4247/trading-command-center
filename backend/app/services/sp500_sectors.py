@@ -1,33 +1,35 @@
-# S&P 500 approximate sector weights (updated Q1 2026).
-# Source: SPDR sector ETF market caps. Update quarterly.
+# S&P 500 sector weights as member market-cap shares (not float-adjusted index weights).
+# As of 2026-12-10. Source: History of Market GICS roster
+# https://historyofmarket.com/api/sp500/sectors.json (CC BY 4.0). Update quarterly.
 SP500_SECTOR_WEIGHTS: dict[str, float] = {
-    "Technology": 0.293,
-    "Financials": 0.131,
-    "Healthcare": 0.126,
-    "Consumer Discretionary": 0.105,
-    "Communication Services": 0.089,
-    "Industrials": 0.086,
-    "Consumer Staples": 0.058,
-    "Energy": 0.038,
-    "Real Estate": 0.023,
-    "Materials": 0.021,
-    "Utilities": 0.021,
+    "Technology": 0.3321,
+    "Financials": 0.1307,
+    "Healthcare": 0.1040,
+    "Consumer Discretionary": 0.1032,
+    "Communication Services": 0.0973,
+    "Industrials": 0.0828,
+    "Consumer Staples": 0.0585,
+    "Energy": 0.0346,
+    "Utilities": 0.0207,
+    "Real Estate": 0.0189,
+    "Materials": 0.0172,
 }
 
 # Representative sector leaders used when a sector is underweight.
-# Tickers are ordered by market cap descending within each sector.
+# Top three follow the 2026-12-10 cap-share roster; the rest stay as the
+# next names already used here, in the same cap order.
 SECTOR_LEADERS: dict[str, list[str]] = {
-    "Healthcare": ["UNH", "LLY", "JNJ", "ABBV", "MRK"],
-    "Financials": ["JPM", "BAC", "WFC", "GS", "MS"],
+    "Healthcare": ["LLY", "UNH", "JNJ", "ABBV", "MRK"],
+    "Financials": ["BRK-B", "JPM", "V", "BAC", "WFC"],
     "Energy": ["XOM", "CVX", "COP", "SLB", "EOG"],
     "Utilities": ["NEE", "SO", "DUK", "AEP", "SRE"],
-    "Materials": ["LIN", "APD", "SHW", "ECL", "NEM"],
-    "Real Estate": ["AMT", "PLD", "EQIX", "CCI", "SPG"],
-    "Consumer Staples": ["PG", "KO", "PEP", "WMT", "COST"],
-    "Industrials": ["UPS", "HON", "GE", "CAT", "RTX"],
-    "Communication Services": ["META", "GOOGL", "NFLX", "DIS", "T"],
+    "Materials": ["LIN", "SHW", "ECL", "APD", "NEM"],
+    "Real Estate": ["PLD", "AMT", "EQIX", "CCI", "SPG"],
+    "Consumer Staples": ["WMT", "COST", "PG", "KO", "PEP"],
+    "Industrials": ["GE", "CAT", "RTX", "HON", "UPS"],
+    "Communication Services": ["GOOGL", "META", "NFLX", "DIS", "T"],
     "Consumer Discretionary": ["AMZN", "TSLA", "HD", "MCD", "NKE"],
-    "Technology": ["AAPL", "MSFT", "NVDA", "AVGO", "ORCL"],
+    "Technology": ["NVDA", "AAPL", "MSFT", "AVGO", "ORCL"],
 }
 
 # yfinance / Finnhub label → GICS sector keys used above.

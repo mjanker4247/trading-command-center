@@ -110,7 +110,7 @@ export function EarningsPanel({ portfolioId, holdings, priceUnavailableReason }:
       <p className="text-xs text-muted">
         Upcoming earnings for your holdings (next 60 days). Rows highlighted in{" "}
         <span className="text-yellow-400">yellow</span> have no recent AI analysis — re-run before earnings if you rely on verdicts.
-        {" "}Priced-in % uses the ATM straddle engine (call+put×0.85 / spot vs hist. move; hover for driver) — research estimate, not a trade signal.
+        {" "}Priced-in % uses the ATM straddle engine (call+put / spot vs hist. avg move; hover for driver) — research estimate, not a trade signal.
       </p>
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">

@@ -50,6 +50,37 @@ def _compute_signal(bull_prob: float, bear_prob: float) -> float:
     return round(bull_prob - bear_prob, 4)
 
 
+def _ordered_hmm_snapshot(means: np.ndarray, transmat: np.ndarray, posterior: np.ndarray) -> dict:
+    """Label a fitted 3-state Gaussian HMM by ascending mean return.
+
+    Hamilton (1989): the filtered posterior is the regime probability.
+    Bear = lowest mean, Bull = highest. Rows of ``transmat`` follow the
+    model's raw state index, not this label order.
+    """
+    order = np.argsort(np.asarray(means, dtype=float).flatten())
+    if order.size != 3:
+        raise ValueError("HMM snapshot expects 3 states")
+    labels = ["Bear", "Sideways", "Bull"]
+    post = np.asarray(posterior, dtype=float).flatten()[order]
+    raw_P = np.asarray(transmat, dtype=float)
+    P = raw_P[np.ix_(order, order)]
+    current_i = int(np.argmax(post))
+    return {
+        "available": True,
+        "current_regime": labels[current_i],
+        "state_probs": {
+            "bear": round(float(post[0]), 4),
+            "sideways": round(float(post[1]), 4),
+            "bull": round(float(post[2]), 4),
+        },
+        "regimes": [
+            {"label": labels[i], "mean_return": round(float(np.asarray(means).flatten()[order[i]]), 6)}
+            for i in range(3)
+        ],
+        "transition_matrix": [[round(float(P[i, j]), 4) for j in range(3)] for i in range(3)],
+    }
+
+
 def _compute_stationary(P: np.ndarray) -> dict[str, float]:
     """Compute stationary distribution as left eigenvector of P for eigenvalue 1."""
     eigenvalues, eigenvectors = np.linalg.eig(P.T)
@@ -130,15 +161,8 @@ def _compute_regime(df: pd.DataFrame, ticker: str) -> Optional[dict]:
             model = GaussianHMM(n_components=3, covariance_type="diag", n_iter=200, random_state=42)
             model.fit(daily_ret)
             means = model.means_.flatten()
-            order = np.argsort(means)  # Bear=lowest mean, Bull=highest
-            hmm_labels = ["Bear", "Sideways", "Bull"]
-            hmm_result = {
-                "available": True,
-                "regimes": [
-                    {"label": hmm_labels[i], "mean_return": round(float(means[order[i]]), 6)}
-                    for i in range(3)
-                ],
-            }
+            posterior = model.predict_proba(daily_ret)[-1]
+            hmm_result = _ordered_hmm_snapshot(means, model.transmat_, posterior)
         except Exception:
             hmm_result = {"available": False}
 

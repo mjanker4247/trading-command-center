@@ -41,7 +41,7 @@ function PricedInDetails({ assessment }: { assessment: PricedInAssessment }) {
       <p className="text-[10px] leading-relaxed text-muted">{PRICED_IN_BACKGROUND}</p>
       <div className="rounded-md border border-input-border/60 bg-page px-2.5 py-2 space-y-1">
         {m.impliedMovePct != null && (
-          <MetricRow label="Implied move (ATM×0.85)" value={`±${m.impliedMovePct}%`} />
+          <MetricRow label="Implied move (ATM straddle)" value={`±${m.impliedMovePct}%`} />
         )}
         {m.historicalMovePct != null && (
           <MetricRow label="Hist. post-event move" value={`±${m.historicalMovePct}%`} />

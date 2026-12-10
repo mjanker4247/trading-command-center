@@ -104,7 +104,11 @@ export function assessEarningsPricedIn(
   if (atmCall < 0 || atmPut < 0) return null;
   if (!Number.isFinite(historicalAvgMovePct) || historicalAvgMovePct <= 0) return null;
 
-  const impliedMovePct = ((atmCall + atmPut) * 0.85) / spot * 100;
+  // Brenner & Subrahmanyam (1988): an ATM straddle prices the mean absolute
+  // move, straddle ≈ S · σ · √T · √(2/π). Compare that to the historical
+  // average absolute post-event move. The 0.85 broker rule is ~0.68σ
+  // (about a 50% band) and understates this ratio.
+  const impliedMovePct = ((atmCall + atmPut) / spot) * 100;
   if (!Number.isFinite(impliedMovePct)) return null;
 
   const pricedInRatio = impliedMovePct / historicalAvgMovePct;
@@ -121,7 +125,7 @@ export function assessEarningsPricedIn(
       historicalMovePct: round1(historicalAvgMovePct),
       pricedInRatio: round2(pricedInRatio),
     },
-    summary: `Implied move: ±${round1(impliedMovePct)}% vs. Hist. median: ±${round1(historicalAvgMovePct)}%`,
+    summary: `Implied move: ±${round1(impliedMovePct)}% vs. Hist. avg: ±${round1(historicalAvgMovePct)}%`,
   };
 }
 

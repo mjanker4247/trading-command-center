@@ -12,6 +12,7 @@ from app.services.markov_service import (
     _build_transition_matrix,
     _compute_signal,
     _compute_stationary,
+    _ordered_hmm_snapshot,
     _walk_forward_stats,
     _regime_cache,
 )
@@ -59,6 +60,26 @@ def test_transition_matrix_known_transitions():
     assert P[2, 0] == pytest.approx(1.0)
     assert P[2, 1] == pytest.approx(0.0)
     assert P[2, 2] == pytest.approx(0.0)
+
+
+def test_ordered_hmm_snapshot_labels_by_mean_and_keeps_filtered_probs():
+    # Raw states are not in Bear/Sideways/Bull order.
+    means = np.array([0.001, -0.02, 0.0])  # raw 0 bull, 1 bear, 2 sideways
+    transmat = np.array([
+        [0.7, 0.1, 0.2],
+        [0.2, 0.6, 0.2],
+        [0.1, 0.1, 0.8],
+    ])
+    posterior = np.array([0.7, 0.1, 0.2])  # mostly raw state 0 → Bull
+    snap = _ordered_hmm_snapshot(means, transmat, posterior)
+    assert snap["current_regime"] == "Bull"
+    assert snap["regimes"][0]["label"] == "Bear"
+    assert snap["regimes"][0]["mean_return"] == pytest.approx(-0.02)
+    assert snap["regimes"][2]["mean_return"] == pytest.approx(0.001)
+    assert snap["state_probs"]["bull"] == pytest.approx(0.7)
+    assert abs(sum(snap["state_probs"].values()) - 1.0) < 1e-6
+    # Bear row (raw state 1) stays on the diagonal after reordering.
+    assert snap["transition_matrix"][0][0] == pytest.approx(0.6)
 
 
 def test_signal_bull():

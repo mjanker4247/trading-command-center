@@ -36,7 +36,7 @@ export type PricedInLevel = "full" | "partial" | "none";
 
 export const PRICED_IN_BACKGROUND = [
   "“Priced-in” estimates how much of an upcoming event is already reflected in options or rate markets — not a buy/sell signal.",
-  "Earnings engine: ATM call+put straddle × 0.85 / spot vs historical average post-event move.",
+  "Earnings engine: ATM call+put straddle / spot (mean absolute move) vs historical average post-event move.",
   "Macro engine: (implied rate − current rate) / step size → event probability.",
 ].join(" ");
 
@@ -92,8 +92,8 @@ export function mockEarningsEngineInput(ticker: string, eventDate: string) {
   const historicalAvgMovePct = Math.round((3 + unit01(seed, 2) * 9) * 10) / 10; // 3–12%
   const ratio = 0.35 + unit01(seed, 3) * 1.5; // ~0.35–1.85 → spans unpriced→fully
   const impliedMovePct = historicalAvgMovePct * ratio;
-  // ((c+p)*0.85)/S0*100 = impliedMovePct → c+p = impliedMovePct/100 * S0 / 0.85
-  const straddle = (impliedMovePct / 100) * spot / 0.85;
+  // (c+p)/S0*100 = impliedMovePct → c+p = impliedMovePct/100 * S0
+  const straddle = (impliedMovePct / 100) * spot;
   const atmCall = Math.round((straddle / 2) * 100) / 100;
   const atmPut = Math.round((straddle / 2) * 100) / 100;
   return {

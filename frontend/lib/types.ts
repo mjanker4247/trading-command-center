@@ -469,7 +469,10 @@ export interface RegimeData {
   };
   hmm: {
     available: boolean;
+    current_regime?: "Bull" | "Sideways" | "Bear";
+    state_probs?: { bear: number; sideways: number; bull: number };
     regimes?: Array<{ label: string; mean_return: number }>;
+    transition_matrix?: number[][];
   } | null;
   computed_at: string;
 }

@@ -85,19 +85,19 @@ test("macro: step_size <= 0 → null", () => {
 });
 
 test("earnings: ratio 1.0 → score 100", () => {
-  // ((c+p)*0.85)/S0*100 = hist → ratio 1
-  // pick S0=100, hist=4.25 → need (c+p)*0.85 = 4.25 → c+p = 5
+  // (c+p)/S0*100 = hist → ratio 1
+  // S0=100, hist=5 → c+p = 5
   const a = assessEarningsPricedIn({
     symbol: "AAPL",
     spot: 100,
     atmCall: 2.5,
     atmPut: 2.5,
-    historicalAvgMovePct: 4.25,
+    historicalAvgMovePct: 5,
   });
   assert.ok(a);
   assert.equal(a!.score, 100);
   assert.equal(a!.status, "fully");
-  assert.equal(a!.metrics.impliedMovePct, 4.3); // round1 of 4.25
+  assert.equal(a!.metrics.impliedMovePct, 5);
 });
 
 test("earnings: ratio 0.5 → score 50", () => {
@@ -106,7 +106,7 @@ test("earnings: ratio 0.5 → score 50", () => {
     spot: 100,
     atmCall: 1.25,
     atmPut: 1.25,
-    historicalAvgMovePct: 4.25,
+    historicalAvgMovePct: 5,
   });
   assert.ok(a);
   assert.equal(a!.score, 50);

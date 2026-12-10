@@ -92,7 +92,7 @@ Local Postgres from `docker compose -f docker-compose.dev.yml up db` is mapped t
 | (none) | `market.py` | Market-wide data — `GET /market/trending`, `GET /market/movers`. Sources Yahoo Finance trending list + Finnhub quotes. Requires Finnhub key; returns empty gracefully without one. |
 | (none) | `tickers.py` | Batch ticker metadata — `GET /tickers/metadata?symbols=AAPL,MSFT`. Returns company name, sector, logo, exchange, market cap, etc. from Finnhub with a DB cache (`ticker_metadata` table, TTL-based). Up to 50 symbols per request. Also `GET /tickers/{ticker}/valuation` — yfinance-first fair-value corridors (EPS/OCF/FCF median multiples), research-only. |
 
-**Priced-in indicator (frontend):** Pure engines in `frontend/lib/pricedInEngine.ts` — macro `(impliedRate−currentRate)/stepSize` and earnings `((ATM call+put)×0.85)/S0` vs hist move. Facade fixtures in `pricedIn.ts`. `PricedInBadge` on Earnings, Confluence, TickerDrawer header, and valuation page. Thresholds ≥80 fully / ≥40 partial / else unpriced (info blue). Fixture inputs until live options/rates feeds.
+**Priced-in indicator (frontend):** Pure engines in `frontend/lib/pricedInEngine.ts` — macro `(impliedRate−currentRate)/stepSize` and earnings `(ATM call+put)/S0` (Brenner–Subrahmanyam mean absolute move) vs hist average move. Facade fixtures in `pricedIn.ts`. `PricedInBadge` on Earnings, Confluence, TickerDrawer header, and valuation page. Thresholds ≥80 fully / ≥40 partial / else unpriced (info blue). Fixture inputs until live options/rates feeds.
 
 CORS is restricted to `settings.frontend_url`.
 
