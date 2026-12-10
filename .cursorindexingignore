@@ -1,3 +1,9 @@
 
 # Don't index SpecStory auto-save files, but allow explicit context inclusion via @ references
 .specstory/**
+
+# Machine MCP config and local Grok session files. Shared workflows stay indexable.
+.cursor/mcp.json
+.grok/**
+!.grok/workflows/**
+!.grok/workflows/

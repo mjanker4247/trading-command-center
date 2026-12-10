@@ -50,6 +50,15 @@ Caddyfile
 .github/copilot-instructions.md
 *.pid
 
+# Local agent sessions and machine MCP config.
+# Shared project rules stay tracked (.cursor/rules, commands, skills).
+# A shared Grok workflow can still be committed from .grok/workflows/.
+.specstory/
+.cursor/mcp.json
+.grok/*
+!.grok/workflows/
+!.grok/workflows/**
+
 
 # impeccable-ignore-start
 # Ephemeral output, runtime state, and per-dev overrides.
