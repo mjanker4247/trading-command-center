@@ -26,6 +26,31 @@ import { getLastPortfolioId, resolvePortfolioId } from "@/lib/portfolioSelection
 import type { Portfolio } from "@/lib/types";
 
 let prefetchInFlight: Promise<void> | null = null;
+let prefetchGeneration = 0;
+
+class StalePrefetchError extends Error {
+  constructor() {
+    super("Portfolio prefetch cancelled after account switch");
+    this.name = "StalePrefetchError";
+  }
+}
+
+export function resetPortfolioPrefetchState(): void {
+  prefetchGeneration += 1;
+  prefetchInFlight = null;
+}
+
+function assertCurrentGeneration(generation: number): void {
+  if (generation !== prefetchGeneration) throw new StalePrefetchError();
+}
+
+function guardedQueryFn<T>(generation: number, fn: () => Promise<T>): () => Promise<T> {
+  return async () => {
+    const result = await fn();
+    assertCurrentGeneration(generation);
+    return result;
+  };
+}
 
 export async function prefetchMarketData(queryClient: QueryClient): Promise<void> {
   await Promise.all([
@@ -50,13 +75,14 @@ export async function prefetchMarketData(queryClient: QueryClient): Promise<void
 export async function prefetchPortfolioTabData(
   queryClient: QueryClient,
   portfolioId: string,
-  options: { includeEarnings?: boolean } = {}
+  options: { includeEarnings?: boolean } = {},
+  generation = prefetchGeneration
 ): Promise<void> {
   const includeEarnings = options.includeEarnings !== false;
   const prefetches: Array<Promise<void>> = [
     queryClient.prefetchQuery({
       queryKey: portfolioQueryKeys.news(portfolioId),
-      queryFn: () => getPortfolioNews(portfolioId, PORTFOLIO_NEWS_DAYS),
+      queryFn: guardedQueryFn(generation, () => getPortfolioNews(portfolioId, PORTFOLIO_NEWS_DAYS)),
       staleTime: PORTFOLIO_STALE_TIMES.news,
     }),
     prefetchMarketData(queryClient),
@@ -66,7 +92,7 @@ export async function prefetchPortfolioTabData(
     prefetches.push(
       queryClient.prefetchQuery({
         queryKey: portfolioQueryKeys.earnings(portfolioId),
-        queryFn: () => getPortfolioEarnings(portfolioId, PORTFOLIO_EARNINGS_DAYS_AHEAD),
+        queryFn: guardedQueryFn(generation, () => getPortfolioEarnings(portfolioId, PORTFOLIO_EARNINGS_DAYS_AHEAD)),
         staleTime: PORTFOLIO_STALE_TIMES.earnings,
       })
     );
@@ -77,9 +103,10 @@ export async function prefetchPortfolioTabData(
 
 export async function prefetchPortfolioData(queryClient: QueryClient): Promise<void> {
   if (prefetchInFlight) return prefetchInFlight;
+  const generation = prefetchGeneration;
 
-  prefetchInFlight = runPrefetch(queryClient).finally(() => {
-    prefetchInFlight = null;
+  prefetchInFlight = runPrefetch(queryClient, generation).finally(() => {
+    if (prefetchGeneration === generation) prefetchInFlight = null;
   });
   return prefetchInFlight;
 }
@@ -90,11 +117,12 @@ export async function prefetchAppData(queryClient: QueryClient): Promise<void> {
   return prefetchPortfolioData(queryClient);
 }
 
-async function runPrefetch(queryClient: QueryClient): Promise<void> {
+async function runPrefetch(queryClient: QueryClient, generation: number): Promise<void> {
   await queryClient.prefetchQuery({
     queryKey: portfolioQueryKeys.list,
-    queryFn: listPortfolios,
+    queryFn: guardedQueryFn(generation, listPortfolios),
   });
+  assertCurrentGeneration(generation);
 
   const portfolios = queryClient.getQueryData<Portfolio[]>(portfolioQueryKeys.list) ?? [];
   const portfolioId = resolvePortfolioId(portfolios, getLastPortfolioId());
@@ -108,7 +136,7 @@ async function runPrefetch(queryClient: QueryClient): Promise<void> {
   try {
     const settings = await queryClient.fetchQuery({
       queryKey: ["app-settings"],
-      queryFn: getAppSettings,
+      queryFn: guardedQueryFn(generation, getAppSettings),
       staleTime: 60_000,
     });
     markovEnabled = settings.enableMarkovRegime !== false;
@@ -116,36 +144,37 @@ async function runPrefetch(queryClient: QueryClient): Promise<void> {
   } catch {
     // Prefetch enrichment with defaults when settings are unavailable.
   }
+  assertCurrentGeneration(generation);
 
   const prefetches: Array<Promise<void>> = [
     queryClient.prefetchQuery({
       queryKey: portfolioQueryKeys.current(portfolioId),
-      queryFn: () => getPortfolioCurrent(portfolioId),
+      queryFn: guardedQueryFn(generation, () => getPortfolioCurrent(portfolioId)),
       staleTime: PORTFOLIO_STALE_TIMES.current,
     }),
     queryClient.prefetchQuery({
       queryKey: portfolioQueryKeys.fundamentals(portfolioId),
-      queryFn: () => getPortfolioFundamentals(portfolioId),
+      queryFn: guardedQueryFn(generation, () => getPortfolioFundamentals(portfolioId)),
       staleTime: PORTFOLIO_STALE_TIMES.fundamentals,
     }),
     queryClient.prefetchQuery({
       queryKey: portfolioQueryKeys.behavioralAlerts(portfolioId),
-      queryFn: () => getBehavioralAlerts(portfolioId),
+      queryFn: guardedQueryFn(generation, () => getBehavioralAlerts(portfolioId)),
       staleTime: PORTFOLIO_STALE_TIMES.behavioralAlerts,
     }),
-    prefetchPortfolioTabData(queryClient, portfolioId),
+    prefetchPortfolioTabData(queryClient, portfolioId, {}, generation),
   ];
 
   if (markovEnabled) {
     prefetches.push(
       queryClient.prefetchQuery({
         queryKey: portfolioQueryKeys.regime(portfolioId),
-        queryFn: () => getPortfolioRegime(portfolioId),
+        queryFn: guardedQueryFn(generation, () => getPortfolioRegime(portfolioId)),
         staleTime: PORTFOLIO_STALE_TIMES.regime,
       }),
       queryClient.prefetchQuery({
         queryKey: portfolioQueryKeys.trimSignals(portfolioId),
-        queryFn: () => getPortfolioTrimSignals(portfolioId),
+        queryFn: guardedQueryFn(generation, () => getPortfolioTrimSignals(portfolioId)),
         staleTime: PORTFOLIO_STALE_TIMES.trimSignals,
       })
     );
@@ -155,7 +184,7 @@ async function runPrefetch(queryClient: QueryClient): Promise<void> {
     prefetches.push(
       queryClient.prefetchQuery({
         queryKey: portfolioQueryKeys.wave(portfolioId),
-        queryFn: () => getPortfolioWave(portfolioId),
+        queryFn: guardedQueryFn(generation, () => getPortfolioWave(portfolioId)),
         staleTime: PORTFOLIO_STALE_TIMES.wave,
       })
     );
