@@ -15,7 +15,7 @@ services:
       retries: 5
 
   backend:
-    image: ghcr.io/saketnayak/agentfloor-backend:latest
+    image: ${BACKEND_IMAGE:-ghcr.io/mjanker4247/agentfloor-backend:latest}
     restart: unless-stopped
     depends_on:
       db:
@@ -35,7 +35,7 @@ services:
       - tradingagents_data:/data/tradingagents
 
   frontend:
-    image: ghcr.io/saketnayak/agentfloor-frontend:latest
+    image: ${FRONTEND_IMAGE:-ghcr.io/mjanker4247/agentfloor-frontend:latest}
     restart: unless-stopped
     depends_on:
       - backend
