@@ -71,7 +71,7 @@ services:
       - "traefik.http.routers.agent-secure.tls=true"
       - "traefik.http.routers.agent-secure.tls.certresolver=letsencrypt"
       - "traefik.http.routers.agent-secure.service=agent-svc"
-      - "traefik.http.routers.agent-secure.middlewares=default-security-headers@file,gzip@file,chain-oauth@file"
+      - "traefik.http.routers.agent-secure.middlewares=default-security-headers@file,gzip@file"
       # ------------------------------
       # HTTP ROUTER
       # ------------------------------

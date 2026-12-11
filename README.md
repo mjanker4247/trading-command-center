@@ -246,10 +246,20 @@ Go to **Watchlist**, add tickers, and set a schedule. The scheduler runs in the 
 
 Outbound mail (invites, run-complete notices, morning briefs) is configured in **Settings → Email Notifications** (admin only) — not via `.env`. Leave host blank to keep email off; invite links then appear inline under **Settings → Team**.
 
-**House Traefik deploy (`docker-compose.traefik.yml`) with local smtp-relay:**
+**House deploy** (this folder, public URL [https://agent.ululuu.de](https://agent.ululuu.de)):
+
+The running stack is the gitignored `docker-compose.yml` here (Traefik host `agent.ululuu.de`, Docker network `proxy`, no published host port). Rebuild from this directory:
+
+```bash
+docker compose up -d --build
+```
+
+HTTPS middlewares are `default-security-headers@file,gzip@file`. Login is the app's own auth, so do not add `chain-oauth`. The committed template is `docker-compose.traefik.yml` (`TRAEFIK_HOST`, same middlewares). `docker-compose.prod.yml` pulls `ghcr.io/mjanker4247/agentfloor-backend:latest` and `ghcr.io/mjanker4247/agentfloor-frontend:latest` unless `BACKEND_IMAGE` / `FRONTEND_IMAGE` are set. The backend runs `alembic upgrade head` on start.
+
+**SMTP (local smtp-relay):**
 
 1. Ensure the smarthost is up (`apps/smtp-relay`) and the Docker network exists: `docker network create mail`.
-2. Backend already joins external network `mail` in the Traefik compose file.
+2. Backend joins external network `mail` in both compose files above.
 3. In **Settings → Email Notifications** set:
    - Host `smtp-relay`
    - Port `25`
