@@ -11,7 +11,6 @@ import { finnhubUnavailableMessage } from "@/lib/finnhubMessages";
 
 interface Props {
   portfolioId: string;
-  priceUnavailableReason: string | null;
 }
 
 const TICKER_COLORS = [
@@ -41,23 +40,16 @@ function UnavailableMessage({ message }: { message: string }) {
   );
 }
 
-export function NewsPanel({ portfolioId, priceUnavailableReason }: Props) {
-  const noKey = priceUnavailableReason === "no_finnhub_key";
-
+export function NewsPanel({ portfolioId }: Props) {
   const { data, isLoading, isError } = useQuery({
     queryKey: portfolioQueryKeys.news(portfolioId),
     queryFn: () => getPortfolioNews(portfolioId, PORTFOLIO_NEWS_DAYS),
     staleTime: PORTFOLIO_STALE_TIMES.news,
-    enabled: !noKey,
   });
 
   const articles = data?.articles ?? [];
-  const unavailableReason = data?.news_unavailable_reason ?? (noKey ? "no_finnhub_key" : null);
+  const unavailableReason = data?.news_unavailable_reason ?? null;
   const unavailableMessage = finnhubUnavailableMessage(unavailableReason, "news");
-
-  if (noKey && unavailableMessage) {
-    return <UnavailableMessage message={unavailableMessage} />;
-  }
 
   const tickerList = Array.from(new Set(articles.map((a) => a.ticker)));
   const colorMap: Record<string, string> = {};

@@ -700,7 +700,6 @@ function PortfolioPageContent() {
               >
               <NewsPanel
                 portfolioId={selectedId}
-                priceUnavailableReason={current.price_unavailable_reason}
               />
               </div>
             )}
