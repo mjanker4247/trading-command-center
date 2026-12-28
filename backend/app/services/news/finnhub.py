@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
+from urllib.parse import urlsplit
 
 from app.schemas.news import StandardizedArticle
 from app.services.finnhub_client import (
@@ -15,6 +16,19 @@ from app.services.news.base import BaseNewsProvider
 
 _news_cache: dict[str, tuple[list[StandardizedArticle], float, FinnhubError | None]] = {}
 _NEWS_TTL = 3600
+
+
+def _safe_http_url(value: str | None) -> str:
+    text = (value or "").strip()
+    if not text:
+        return ""
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        return ""
+    try:
+        parsed = urlsplit(text)
+    except ValueError:
+        return ""
+    return text if parsed.scheme.casefold() in {"http", "https"} and parsed.netloc else ""
 
 
 def clear_news_cache() -> None:
@@ -55,7 +69,7 @@ async def fetch_finnhub_news(
         ts = item.get("datetime")
         published_at = None
         if isinstance(ts, (int, float)) and ts:
-            published_at = datetime.fromtimestamp(ts, tz=timezone.utc)
+            published_at = datetime.fromtimestamp(ts, tz=UTC)
         articles.append(
             StandardizedArticle(
                 title=headline,
@@ -81,9 +95,9 @@ def articles_to_legacy_dicts(articles: list[StandardizedArticle]) -> list[dict]:
                 "datetime": int(article.published_at.timestamp()) if article.published_at else 0,
                 "headline": article.title,
                 "summary": (article.content or "")[:300],
-                "url": article.url,
+                "url": _safe_http_url(article.url),
                 "source": article.source,
-                "image": article.image or "",
+                "image": _safe_http_url(article.image),
                 "provider_id": article.provider_id,
             }
         )
