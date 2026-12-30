@@ -1,12 +1,13 @@
 """Unit tests for pluggable news ranking, custom parsers, and aggregation."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
 import pytest
 
 from app.schemas.news import StandardizedArticle
 from app.services.news.custom import CustomNewsProvider, _parse_rss
+from app.services.news.finnhub import articles_to_legacy_dicts
 from app.services.news.ranking import dedupe_articles, is_reuters_source, rank_articles
 
 
@@ -31,19 +32,19 @@ def test_rank_prefers_priority_then_reuters_then_recency():
             title="Old Reuters",
             source="Reuters",
             provider_id="finnhub",
-            published_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            published_at=datetime(2026, 1, 1, tzinfo=UTC),
         ),
         StandardizedArticle(
             title="New custom",
             source="Wire",
             provider_id="custom_a",
-            published_at=datetime(2026, 2, 1, tzinfo=timezone.utc),
+            published_at=datetime(2026, 2, 1, tzinfo=UTC),
         ),
         StandardizedArticle(
             title="New Reuters",
             source="reuters.com",
             provider_id="finnhub",
-            published_at=datetime(2026, 1, 15, tzinfo=timezone.utc),
+            published_at=datetime(2026, 1, 15, tzinfo=UTC),
         ),
     ]
     ranked = rank_articles(
@@ -65,6 +66,38 @@ def test_dedupe_by_url_and_title():
     assert len(out) == 2
     assert out[0].url.endswith("/a")
     assert out[1].provider_id == "c"
+
+
+@pytest.mark.unit
+def test_legacy_news_dicts_strip_non_http_urls():
+    out = articles_to_legacy_dicts(
+        [
+            StandardizedArticle(
+                title="Unsafe",
+                url="javascript:alert(1)",
+                image="data:image/svg+xml,<svg onload=alert(1)>",
+                provider_id="custom_rss",
+                published_at=datetime(2026, 1, 1, tzinfo=UTC),
+            ),
+            StandardizedArticle(
+                title="No host",
+                url="https:example.com/a",
+                provider_id="custom_rss",
+            ),
+            StandardizedArticle(
+                title="Safe",
+                url="https://example.com/a",
+                image="http://example.com/a.png",
+                provider_id="custom_rest",
+            ),
+        ]
+    )
+
+    assert out[0]["url"] == ""
+    assert out[0]["image"] == ""
+    assert out[1]["url"] == ""
+    assert out[2]["url"] == "https://example.com/a"
+    assert out[2]["image"] == "http://example.com/a.png"
 
 
 @pytest.mark.unit
@@ -112,8 +145,8 @@ async def test_custom_rest_provider_maps_articles(httpx_mock):
     )
     articles = await provider.fetch_news(
         "AAPL",
-        datetime.now(timezone.utc),
-        datetime.now(timezone.utc),
+        datetime.now(UTC),
+        datetime.now(UTC),
         10,
     )
     assert len(articles) == 1
@@ -134,14 +167,14 @@ async def test_get_portfolio_news_uses_aggregator(monkeypatch):
                     source="Yahoo",
                     provider_id="finnhub",
                     ticker=ticker,
-                    published_at=datetime(2026, 3, 1, tzinfo=timezone.utc),
+                    published_at=datetime(2026, 3, 1, tzinfo=UTC),
                 ),
                 StandardizedArticle(
                     title="Reuters early",
                     source="Reuters",
                     provider_id="finnhub",
                     ticker=ticker,
-                    published_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                    published_at=datetime(2026, 1, 1, tzinfo=UTC),
                 ),
             ]
 
@@ -156,7 +189,8 @@ async def test_get_portfolio_news_uses_aggregator(monkeypatch):
         ticker = "AAPL"
 
     class FakeSnapshot:
-        holdings = [FakeHolding()]
+        def __init__(self):
+            self.holdings = [FakeHolding()]
 
     class FakeResult:
         def scalar_one_or_none(self):
